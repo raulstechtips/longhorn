@@ -3,8 +3,8 @@ name: longhorn
 description: "Longhorn upstream wrapper with storage, backup, secret sync and ingress resources."
 type: application
 version: 0.1.0-main-aaec2db-2
-appVersion: "1.8.2"
+appVersion: "1.13.0"
 dependencies:
   - name: longhorn
-    version: 1.8.2
+    version: 1.13.0
     repository: https://charts.longhorn.io

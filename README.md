@@ -2,10 +2,12 @@
 
 ## Purpose
 
-This chart installs the unchanged Longhorn 1.8.2 dependency from
-`https://charts.longhorn.io`. It also manages four StorageClasses, the daily
-snapshot cleanup job, a VolumeSnapshotClass, a BackupTarget, a Traefik
+This chart installs the unchanged Longhorn 1.13.0 dependency from
+`https://charts.longhorn.io`. It also manages five StorageClasses, a CNPG
+snapshot RecurringJob, a VolumeSnapshotClass, a BackupTarget, a Traefik
 IngressRoute, and the MinIO credential sync.
+
+Longhorn 1.13.0 requires Kubernetes 1.34 or later.
 
 The release name is `longhorn`. The namespace is `longhorn-system`. Chart
 version `1.0.0` is the source version. CI publishes this wrapper to GHCR.
@@ -41,8 +43,8 @@ version `1.0.0` is the source version. CI publishes this wrapper to GHCR.
 | `ingressRoute.ingressClass` | `traefik-external` | Ingress class annotation |
 | `ingressRoute.host`, `tlsSecretName` | Empty | Required when route is enabled |
 | `ingressRoute.middlewares` | `[]` | Middleware name and namespace list |
-| `storageClasses` | Four live policies | Name, reclaim policy and exact parameter strings |
-| `recurringJobs` | Daily cleanup at 03:00 | Name, task, cron, retain and concurrency |
+| `storageClasses` | Five policies, see below | Name, optional `isDefault`, reclaim policy and exact parameter strings |
+| `recurringJobs` | `cnpg-snapshot-delete` at 03:00 | Name, task, cron, optional `groups`, retain, concurrency, optional `retentionPolicy` and `retainAge` |
 | `volumeSnapshotClasses` | One default Delete class | Name, default annotation and deletion policy |
 | `backupTargets` | `[]` | Name, URL, credential Secret name and poll interval |
 | `longhorn` | Live non-environment overrides | Values passed unchanged to the dependency |
@@ -53,15 +55,58 @@ either file. All StorageClasses use `driver.longhorn.io`, volume expansion,
 and `Immediate` binding. Do not change existing StorageClass parameters:
 Kubernetes does not permit these changes.
 
-The upstream overrides keep orphan auto-deletion on, log level `info`, one
-UI replica and JSON manager logs. The inactive old `manifests/overlays/`
-patch is not included.
+### Default StorageClasses
+
+| Name | Policy | Use |
+| --- | --- | --- |
+| `longhorn-default-storage-class` | 3 replicas, Retain, cluster default | General workloads |
+| `longhorn-storage-class-local` | 1 strict-local replica, Retain | Workloads that replicate their own data, for example MinIO |
+| `longhorn-storage-class-cnpg` | As `local`, plus recurring job group `cnpg` | CNPG clusters |
+| `longhorn-storage-class-replicas-1` | 1 replica, Retain | Single-instance caches, for example Redis |
+| `longhorn-storage-class-delete` | 1 replica, Delete | Tests; the volume is deleted with its PVC |
+
+The upstream `longhorn` StorageClass is not created
+(`persistence.createStorageClass: false`), because it duplicates the default
+class with a Delete policy. `recurringJobSelector` applies only when Longhorn
+creates a volume, so existing CNPG volumes do not join the `cnpg` group.
+
+### Snapshot jobs
+
+`cnpg-snapshot-delete` keeps the newest 2 snapshots on each volume in the
+`cnpg` group. The newest snapshot is the base of the next incremental backup.
+A restore reads the backup in S3, not the local snapshot.
+
+The chart no longer creates `cleanup-snapshots`. It had no group, so it applied
+only to volumes with the label `recurring-job.longhorn.io/cleanup-snapshots:
+enabled`, and no volume had that label. Longhorn removes system snapshots by
+itself (`auto-cleanup-system-generated-snapshot`, default `true`).
+
+### Upstream overrides
+
+* `orphanResourceAutoDeletion: replica-data;instance` removes orphaned
+  replica data and orphaned instance runtime resources.
+* `autoCleanupSnapshotWhenDeleteBackup: true` deletes the snapshot of a
+  deleted backup. CNPG retention deletes old backups, so their snapshots go
+  too. The newest backup keeps its snapshot.
+* `longhornGlobalManager` runs 2 replicas (a leader and a standby) with a
+  PodDisruptionBudget. Each replica caches every Pod in the cluster. The
+  memory request is 50% of the average `longhorn-manager` use on DEV
+  (351Mi on 2026-12-03). There are no CPU or memory limits.
+* Log level `info`, one UI replica and JSON manager logs.
+
+The inactive old `manifests/overlays/` patch is not included.
 
 ## Upgrades
 
 Keep the dependency pinned. Change `charts/Chart.yaml`, then run
 `/opt/homebrew/bin/helm dependency update charts` and retain `Chart.lock`.
 Review upstream release instructions before any Longhorn upgrade.
+
+Longhorn upgrades one minor version at a time. DEV runs 1.8.2 from an older
+chart version, and `argo-deploy` is off so CI does not change DEV. To move DEV
+to this chart, upgrade through 1.9, 1.10, 1.11 and 1.12 first. In the DEV
+values, keep `longhorn-storage-class-replicas-1-delete` and the upstream
+`longhorn` StorageClass, because DEV PVCs use them.
 
 Run the local checks with a private temporary directory:
 
@@ -101,8 +146,8 @@ The BackupTarget comments are retained. Its old manifest path in the comment
 is historical; `templates/minio-secret.yaml` now manages that sync.
 The controller-owned `syncRequestedAt` timestamp is not managed by this chart.
 
-The RecurringJob keeps `longhorn.io/v1beta1`, as in the old source. The live
-CRD serves both `v1beta1` and `v1beta2`, and stores `v1beta2`.
+The RecurringJobs use `longhorn.io/v1beta2`. Longhorn 1.10.0 removed
+`v1beta1`. Longhorn 1.8.2 serves and stores `v1beta2`.
 
 Before the first sync, the operator must orphan-delete the old credential
 sync object so that the existing Secret stays:

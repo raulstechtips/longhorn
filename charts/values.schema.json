@@ -152,6 +152,9 @@
             "type": "string",
             "minLength": 1
           },
+          "isDefault": {
+            "type": "boolean"
+          },
           "reclaimPolicy": {
             "enum": [
               "Retain",
@@ -188,16 +191,34 @@
           },
           "task": {
             "enum": [
-              "snapshot-cleanup"
+              "snapshot-cleanup",
+              "snapshot-delete"
             ]
           },
           "cron": {
             "type": "string",
             "minLength": 1
           },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
           "retain": {
             "type": "integer",
             "minimum": 0
+          },
+          "retentionPolicy": {
+            "enum": [
+              "count-based",
+              "age-based"
+            ]
+          },
+          "retainAge": {
+            "type": "string",
+            "minLength": 1
           },
           "concurrency": {
             "type": "integer",
