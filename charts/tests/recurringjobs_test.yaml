@@ -1,23 +1,13 @@
 suite: Snapshot cleanup schedule
 templates: [templates/recurringjobs.yaml]
 tests:
-  - it: renders the cleanup job and the CNPG job
+  - it: renders only the CNPG job
     asserts:
       - hasDocuments:
-          count: 2
+          count: 1
       - isAPIVersion:
           of: longhorn.io/v1beta2
-  - it: preserves the live cleanup job
-    documentIndex: 0
-    asserts:
-      - equal:
-          path: metadata.name
-          value: cleanup-snapshots
-      - equal:
-          path: spec
-          value: {task: snapshot-cleanup, cron: "0 3 * * *", groups: [], retain: 15, concurrency: 3}
   - it: keeps two snapshots on each volume in the cnpg group
-    documentIndex: 1
     asserts:
       - equal:
           path: metadata.name
@@ -25,6 +15,18 @@ tests:
       - equal:
           path: spec
           value: {task: snapshot-delete, cron: "0 3 * * *", groups: [cnpg], retain: 2, concurrency: 3}
+  - it: renders an empty group list when groups is not set
+    set:
+      recurringJobs:
+        - name: cleanup
+          task: snapshot-cleanup
+          cron: "0 3 * * *"
+          retain: 0
+          concurrency: 1
+    asserts:
+      - equal:
+          path: spec.groups
+          value: []
   - it: renders age-based retention when set
     set:
       recurringJobs:

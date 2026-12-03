@@ -58,11 +58,6 @@ storageClasses:
       staleReplicaTimeout: "1440"
       volumeExpansion: "true"
 recurringJobs:
-  - name: cleanup-snapshots
-    task: snapshot-cleanup
-    cron: "0 3 * * *"
-    retain: 15
-    concurrency: 3
   # Keep the newest 2 snapshots on each CNPG volume; the newest is the incremental backup base.
   - name: cnpg-snapshot-delete
     task: snapshot-delete

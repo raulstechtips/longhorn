@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Make `longhorn-default-storage-class` the cluster default StorageClass ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Remove `longhorn-storage-class-replicas-1-delete` from the default StorageClasses. `longhorn-storage-class-delete` replaces it ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Stop creating the upstream `longhorn` StorageClass, because it duplicates the default class with a Delete policy ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
+- Remove the RecurringJob `cleanup-snapshots` from the defaults. It had no group, so it ran on no volume. `cnpg-snapshot-delete` covers the CNPG volumes, and Longhorn removes system snapshots by itself ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Turn off `argo-deploy`, so CI does not change the DEV Application, which stays on Longhorn 1.8.2 ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 
 ### Fixed

@@ -3,8 +3,8 @@
 ## Purpose
 
 This chart installs the unchanged Longhorn 1.13.0 dependency from
-`https://charts.longhorn.io`. It also manages five StorageClasses, two
-snapshot RecurringJobs, a VolumeSnapshotClass, a BackupTarget, a Traefik
+`https://charts.longhorn.io`. It also manages five StorageClasses, a CNPG
+snapshot RecurringJob, a VolumeSnapshotClass, a BackupTarget, a Traefik
 IngressRoute, and the MinIO credential sync.
 
 Longhorn 1.13.0 requires Kubernetes 1.34 or later.
@@ -44,7 +44,7 @@ version `1.0.0` is the source version. CI publishes this wrapper to GHCR.
 | `ingressRoute.host`, `tlsSecretName` | Empty | Required when route is enabled |
 | `ingressRoute.middlewares` | `[]` | Middleware name and namespace list |
 | `storageClasses` | Five policies, see below | Name, optional `isDefault`, reclaim policy and exact parameter strings |
-| `recurringJobs` | `cleanup-snapshots` and `cnpg-snapshot-delete` at 03:00 | Name, task, cron, optional `groups`, retain, concurrency, optional `retentionPolicy` and `retainAge` |
+| `recurringJobs` | `cnpg-snapshot-delete` at 03:00 | Name, task, cron, optional `groups`, retain, concurrency, optional `retentionPolicy` and `retainAge` |
 | `volumeSnapshotClasses` | One default Delete class | Name, default annotation and deletion policy |
 | `backupTargets` | `[]` | Name, URL, credential Secret name and poll interval |
 | `longhorn` | Live non-environment overrides | Values passed unchanged to the dependency |
@@ -76,8 +76,10 @@ creates a volume, so existing CNPG volumes do not join the `cnpg` group.
 `cnpg` group. The newest snapshot is the base of the next incremental backup.
 A restore reads the backup in S3, not the local snapshot.
 
-`cleanup-snapshots` has no group, so it applies only to volumes with the label
-`recurring-job.longhorn.io/cleanup-snapshots: enabled`.
+The chart no longer creates `cleanup-snapshots`. It had no group, so it applied
+only to volumes with the label `recurring-job.longhorn.io/cleanup-snapshots:
+enabled`, and no volume had that label. Longhorn removes system snapshots by
+itself (`auto-cleanup-system-generated-snapshot`, default `true`).
 
 ### Upstream overrides
 
