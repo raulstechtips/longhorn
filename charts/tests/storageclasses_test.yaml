@@ -1,10 +1,10 @@
 suite: Storage classes preserve immutable parameters
 templates: [templates/storageclasses.yaml]
 tests:
-  - it: renders the four default classes
+  - it: renders the five default classes
     asserts:
       - hasDocuments:
-          count: 4
+          count: 5
       - equal:
           path: provisioner
           value: driver.longhorn.io
@@ -72,6 +72,18 @@ tests:
       - equal:
           path: reclaimPolicy
           value: Retain
+  - it: provides a one replica Delete class for tests
+    documentIndex: 4
+    asserts:
+      - equal:
+          path: metadata.name
+          value: longhorn-storage-class-delete
+      - equal:
+          path: parameters
+          value: {numberOfReplicas: "1", staleReplicaTimeout: "1440", volumeExpansion: "true"}
+      - equal:
+          path: reclaimPolicy
+          value: Delete
   - it: allows storage classes to be disabled
     set:
       storageClasses: []

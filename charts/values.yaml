@@ -50,6 +50,13 @@ storageClasses:
       numberOfReplicas: "1"
       staleReplicaTimeout: "1440"
       volumeExpansion: "true"
+  # For tests: the volume is deleted with its PVC.
+  - name: longhorn-storage-class-delete
+    reclaimPolicy: Delete
+    parameters:
+      numberOfReplicas: "1"
+      staleReplicaTimeout: "1440"
+      volumeExpansion: "true"
 recurringJobs:
   - name: cleanup-snapshots
     task: snapshot-cleanup

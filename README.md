@@ -3,7 +3,7 @@
 ## Purpose
 
 This chart installs the unchanged Longhorn 1.13.0 dependency from
-`https://charts.longhorn.io`. It also manages four StorageClasses, two
+`https://charts.longhorn.io`. It also manages five StorageClasses, two
 snapshot RecurringJobs, a VolumeSnapshotClass, a BackupTarget, a Traefik
 IngressRoute, and the MinIO credential sync.
 
@@ -43,7 +43,7 @@ version `1.0.0` is the source version. CI publishes this wrapper to GHCR.
 | `ingressRoute.ingressClass` | `traefik-external` | Ingress class annotation |
 | `ingressRoute.host`, `tlsSecretName` | Empty | Required when route is enabled |
 | `ingressRoute.middlewares` | `[]` | Middleware name and namespace list |
-| `storageClasses` | Four policies, see below | Name, optional `isDefault`, reclaim policy and exact parameter strings |
+| `storageClasses` | Five policies, see below | Name, optional `isDefault`, reclaim policy and exact parameter strings |
 | `recurringJobs` | `cleanup-snapshots` and `cnpg-snapshot-delete` at 03:00 | Name, task, cron, optional `groups`, retain, concurrency, optional `retentionPolicy` and `retainAge` |
 | `volumeSnapshotClasses` | One default Delete class | Name, default annotation and deletion policy |
 | `backupTargets` | `[]` | Name, URL, credential Secret name and poll interval |
@@ -63,6 +63,7 @@ Kubernetes does not permit these changes.
 | `longhorn-storage-class-local` | 1 strict-local replica, Retain | Workloads that replicate their own data, for example MinIO |
 | `longhorn-storage-class-cnpg` | As `local`, plus recurring job group `cnpg` | CNPG clusters |
 | `longhorn-storage-class-replicas-1` | 1 replica, Retain | Single-instance caches, for example Redis |
+| `longhorn-storage-class-delete` | 1 replica, Delete | Tests; the volume is deleted with its PVC |
 
 The upstream `longhorn` StorageClass is not created
 (`persistence.createStorageClass: false`), because it duplicates the default
