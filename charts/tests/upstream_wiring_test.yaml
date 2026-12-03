@@ -4,6 +4,9 @@ templates:
   - charts/longhorn/templates/deployment-ui.yaml
   - charts/longhorn/templates/default-setting.yaml
   - charts/longhorn/templates/crds.yaml
+  - charts/longhorn/templates/deployment-global-manager.yaml
+  - charts/longhorn/templates/poddisruptionbudget-global-manager.yaml
+  - charts/longhorn/templates/storageclass.yaml
 release:
   name: longhorn
   namespace: longhorn-system
@@ -17,7 +20,7 @@ tests:
           value: longhorn-manager
       - equal:
           path: spec.template.spec.containers[0].image
-          value: longhornio/longhorn-manager:v1.8.2
+          value: docker.io/longhornio/longhorn-manager:v1.13.0
       - contains:
           path: spec.template.spec.containers[0].command
           content: -j
@@ -25,7 +28,7 @@ tests:
           path: spec.template.spec.containers[0].command
           content: daemon
       - isNull:
-          path: spec.template.spec.containers[0].env[4]
+          path: spec.template.spec.containers[0].env[5]
   - it: preserves UI image and one replica
     template: charts/longhorn/templates/deployment-ui.yaml
     documentIndex: 0
@@ -38,7 +41,7 @@ tests:
           value: 1
       - equal:
           path: spec.template.spec.containers[0].image
-          value: longhornio/longhorn-ui:v1.8.2
+          value: docker.io/longhornio/longhorn-ui:v1.13.0
   - it: keeps the Service used by the wrapper route
     template: charts/longhorn/templates/deployment-ui.yaml
     documentIndex: 1
@@ -55,12 +58,33 @@ tests:
       - equal:
           path: data["default-setting.yaml"]
           value: |-
-            priority-class: longhorn-critical
-            disable-revision-counter: true
-            orphan-auto-deletion: true
-            log-level: info
+            priority-class: "longhorn-critical"
+            disable-revision-counter: "{\"v1\":\"true\"}"
+            orphan-resource-auto-deletion: "replica-data;instance"
+            log-level: "info"
+            auto-cleanup-when-delete-backup: true
   - it: keeps the tracked CRDs rendered
     template: charts/longhorn/templates/crds.yaml
     asserts:
       - hasDocuments:
-          count: 22
+          count: 28
+  - it: runs two global managers with requests and no limits
+    template: charts/longhorn/templates/deployment-global-manager.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value: {requests: {cpu: 50m, memory: 175Mi}}
+  - it: keeps one global manager during voluntary disruptions
+    template: charts/longhorn/templates/poddisruptionbudget-global-manager.yaml
+    asserts:
+      - equal:
+          path: spec.minAvailable
+          value: 1
+  - it: does not create the upstream longhorn StorageClass
+    template: charts/longhorn/templates/storageclass.yaml
+    asserts:
+      - hasDocuments:
+          count: 0

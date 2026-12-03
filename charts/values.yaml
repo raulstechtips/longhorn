@@ -22,6 +22,7 @@ ingressRoute:
 # These policies are independent of the environment. Parameter strings must match live exactly.
 storageClasses:
   - name: longhorn-default-storage-class
+    isDefault: true
     reclaimPolicy: Retain
     parameters:
       numberOfReplicas: "3"
@@ -34,14 +35,17 @@ storageClasses:
       numberOfReplicas: "1"
       staleReplicaTimeout: "1440"
       volumeExpansion: "true"
-  - name: longhorn-storage-class-replicas-1
+  # CNPG volumes join the cnpg group, so only they get cnpg-snapshot-delete.
+  - name: longhorn-storage-class-cnpg
     reclaimPolicy: Retain
     parameters:
+      dataLocality: strict-local
       numberOfReplicas: "1"
       staleReplicaTimeout: "1440"
       volumeExpansion: "true"
-  - name: longhorn-storage-class-replicas-1-delete
-    reclaimPolicy: Delete
+      recurringJobSelector: '[{"name":"cnpg","isGroup":true}]'
+  - name: longhorn-storage-class-replicas-1
+    reclaimPolicy: Retain
     parameters:
       numberOfReplicas: "1"
       staleReplicaTimeout: "1440"
@@ -52,20 +56,42 @@ recurringJobs:
     cron: "0 3 * * *"
     retain: 15
     concurrency: 3
+  # Keep the newest 2 snapshots on each CNPG volume; the newest is the incremental backup base.
+  - name: cnpg-snapshot-delete
+    task: snapshot-delete
+    cron: "0 3 * * *"
+    groups: [cnpg]
+    retain: 2
+    concurrency: 3
 volumeSnapshotClasses:
   - name: longhorn-volume-snapshot-class
     isDefault: true
     deletionPolicy: Delete
 # Bucket URLs are environment-specific.
 backupTargets: []
-# Only deviations from upstream 1.8.2 defaults.
+# Only deviations from upstream 1.13.0 defaults.
 longhorn:
+  # longhorn-default-storage-class replaces the upstream longhorn StorageClass.
+  persistence:
+    createStorageClass: false
   defaultSettings:
     # Remove orphaned data and keep the current log level.
-    orphanAutoDeletion: true
+    orphanResourceAutoDeletion: replica-data;instance
     logLevel: info
+    # Delete the snapshot of a deleted backup; the newest backup keeps its snapshot.
+    autoCleanupSnapshotWhenDeleteBackup: true
   longhornUI:
     replicas: 1
   longhornManager:
     log:
       format: json
+  # Each replica caches every Pod in the cluster. Memory request: 50% of the
+  # average longhorn-manager use on DEV (351Mi). No limits.
+  longhornGlobalManager:
+    replicas: 2
+    resources:
+      requests:
+        cpu: 50m
+        memory: 175Mi
+    podDisruptionBudget:
+      enabled: true
