@@ -1,0 +1,52 @@
+{{- if eq (include "longhorn-wrapper.activeProfile" .) "prod" }}
+{{- /*
+prod only: deny all traffic to and from the Longhorn UI pods, then allow only what they need.
+The UI has no login: only Traefik (behind the oauth-chain middleware) may reach it.
+Other profiles (dev) render no NetworkPolicy.
+*/ -}}
+{{- $np := .Values.networkPolicy }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: longhorn-ui
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "longhorn-wrapper.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      # Fixed upstream label of the longhorn-ui Deployment.
+      app: longhorn-ui
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $np.traefik.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $np.traefik.podLabels | nindent 14 }}
+      ports:
+        # Fixed upstream UI port (LONGHORN_UI_PORT).
+        - { port: 8000, protocol: TCP }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    # The Longhorn manager API (Service longhorn-backend).
+    - to:
+        - podSelector:
+            matchLabels:
+              app: longhorn-manager
+      ports:
+        - { port: 9500, protocol: TCP }
+{{- end }}

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add `activeProfile` (default `prod`) and the prod NetworkPolicy `longhorn-ui`: ingress only from Traefik on port 8000, egress only to DNS and the Longhorn manager API on port 9500. The dev profile renders no policy ([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
 - Add the StorageClass `longhorn-storage-class-cnpg` (1 strict-local replica, Retain) for CNPG clusters. Its volumes join the recurring job group `cnpg` ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Add the RecurringJob `cnpg-snapshot-delete`. It keeps the newest 2 snapshots on each volume in the `cnpg` group, every day at 03:00 ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Add the StorageClass `longhorn-storage-class-delete` (1 replica, Delete) for tests ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
