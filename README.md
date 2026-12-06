@@ -30,6 +30,8 @@ version `1.0.0` is the source version. CI publishes this wrapper to GHCR.
 
 | Value | Default | Use |
 | --- | --- | --- |
+| `activeProfile` | `prod` | `prod` renders the Longhorn UI NetworkPolicy; `dev` renders none. `global.activeProfile` wins |
+| `networkPolicy.traefik` | Namespace `traefik`, label `app.kubernetes.io/name: traefik` | The Traefik pods that may reach the UI |
 | `infisical.authRef` | Empty name and namespace | Shared InfisicalAuth reference |
 | `infisical.projectSlug`, `environmentSlug` | Empty | Infisical project and environment |
 | `minioSecret.enabled` | `false` | Enable credential sync |
@@ -95,6 +97,29 @@ itself (`auto-cleanup-system-generated-snapshot`, default `true`).
 * Log level `info`, one UI replica and JSON manager logs.
 
 The inactive old `manifests/overlays/` patch is not included.
+
+## Network policies
+
+With the `prod` profile, the chart renders the NetworkPolicy `longhorn-ui`
+([DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)).
+The Longhorn UI has no login, so only Traefik (behind the `oauth-chain`
+middleware) can reach it on port 8000. The UI can send traffic only to DNS
+and to the Longhorn manager API on port 9500.
+
+Upstream `networkPolicies.restrictInternalTraffic` (default `true`) renders
+the policies for the other Longhorn pods. Two of their values are
+environment-specific, so they are in the cluster-config values:
+
+* `longhorn.networkPolicies.kubeAPIServerSourceCIDRs`: the sources of the
+  API server calls to the webhook (9501, 9502). k3s sends these calls from
+  the flannel address (`x.x.x.0` of the pod CIDR) of each master.
+* `longhorn.networkPolicies.v1DataEngineInitiatorSourceCIDRs`: the sources
+  of the iSCSI connections to the instance-manager (3260). The initiator is
+  the node itself, so the source is the bridge gateway (`x.x.x.1` of the pod
+  CIDR) of each node that runs Longhorn.
+
+If a node is rebuilt with a new pod CIDR, update these lists. The chart
+renders no egress policy for the Longhorn storage pods.
 
 ## Upgrades
 

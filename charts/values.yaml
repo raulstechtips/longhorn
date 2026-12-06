@@ -1,4 +1,16 @@
 # Environment values belong in cluster-config/apps/dev/longhorn.yaml.
+
+# prod renders the Longhorn UI NetworkPolicy; dev renders none. global.activeProfile wins.
+activeProfile: prod
+# Used only when the active profile is prod. The longhorn-ui pods get a default deny, then:
+# ingress from Traefik on the UI port (8000); egress to DNS and the Longhorn manager API (9500).
+# The UI has no login, so other pods must not reach it. Upstream
+# networkPolicies.restrictInternalTraffic (default true) covers the other Longhorn pods.
+networkPolicy:
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
 infisical:
   authRef:
     name: ""
