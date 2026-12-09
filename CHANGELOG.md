@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Set `argo-deploy-targets` and `argo-release-targets` in `project-pipeline-config.yaml`. When `argo-deploy` is on, a `main` build updates `argo/dev/longhorn.yaml` in `cluster-config`; a release opens a `cluster-config` pull request for `argo/prod/longhorn.yaml`. The library no longer uses `project-name` as a default target ([DEVSECOPS-239](https://raulstechtips.atlassian.net/browse/DEVSECOPS-239)).
 - Upgrade Longhorn from 1.8.2 to 1.13.0. Longhorn 1.13.0 requires Kubernetes 1.34 or later ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Use `longhorn.io/v1beta2` for RecurringJobs, because Longhorn 1.10.0 removed `v1beta1` ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
 - Replace the removed setting `orphanAutoDeletion` with `orphanResourceAutoDeletion: replica-data;instance` ([DEVSECOPS-225](https://raulstechtips.atlassian.net/browse/DEVSECOPS-225)).
