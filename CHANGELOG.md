@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [1.0.0] - 2026-12-12
+
+### Added
+
 - [DEVSECOPS-235](https://raulstechtips.atlassian.net/browse/DEVSECOPS-235)
     - Add `activeProfile` (default `prod`) and the prod NetworkPolicy `longhorn-ui`: ingress only from Traefik on port 8000, egress only to DNS and the Longhorn manager API on port 9500. The dev profile renders no policy.
 
@@ -39,6 +47,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Remove the RecurringJob `cleanup-snapshots` from the defaults. It had no group, so it ran on no volume. `cnpg-snapshot-delete` covers the CNPG volumes, and Longhorn removes system snapshots by itself .
     - Turn off `argo-deploy`, so CI does not change the DEV Application, which stays on Longhorn 1.8.2.
 
-### Fixed
-
-[Unreleased]: https://github.com/raulstechtips/longhorn/commits/main
+[Unreleased]: https://github.com/raulstechtips/longhorn/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/raulstechtips/longhorn/releases/tag/1.0.0
