@@ -2,7 +2,7 @@ apiVersion: v2
 name: longhorn
 description: "Longhorn upstream wrapper with storage, backup, secret sync and ingress resources."
 type: application
-version: 1.0.0
+version: 1.1.0-main-d008a-8
 appVersion: "1.13.0"
 dependencies:
   - name: longhorn
