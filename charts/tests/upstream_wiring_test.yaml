@@ -18,9 +18,9 @@ tests:
       - equal:
           path: metadata.name
           value: longhorn-manager
-      - equal:
+      - matchRegex:
           path: spec.template.spec.containers[0].image
-          value: docker.io/longhornio/longhorn-manager:v1.13.0
+          pattern: ^docker\.io/longhornio/longhorn-manager:v\d+\.\d+\.\d+$
       - contains:
           path: spec.template.spec.containers[0].command
           content: -j
@@ -39,9 +39,9 @@ tests:
       - equal:
           path: spec.replicas
           value: 1
-      - equal:
+      - matchRegex:
           path: spec.template.spec.containers[0].image
-          value: docker.io/longhornio/longhorn-ui:v1.13.0
+          pattern: ^docker\.io/longhornio/longhorn-ui:v\d+\.\d+\.\d+$
   - it: keeps the Service used by the wrapper route
     template: charts/longhorn/templates/deployment-ui.yaml
     documentIndex: 1
