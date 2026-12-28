@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.1.0] - 2026-12-28
+
+### Changed
+
 - Dependency updates
   - Upgrade `jenkins-shared-library` from `1.2.0` to `1.3.0`.
   - Upgrade the `longhorn` chart from `1.13.0` to `1.13.1`.
@@ -59,5 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Remove the RecurringJob `cleanup-snapshots` from the defaults. It had no group, so it ran on no volume. `cnpg-snapshot-delete` covers the CNPG volumes, and Longhorn removes system snapshots by itself .
     - Turn off `argo-deploy`, so CI does not change the DEV Application, which stays on Longhorn 1.8.2.
 
-[Unreleased]: https://github.com/raulstechtips/longhorn/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/longhorn/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/raulstechtips/longhorn/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/raulstechtips/longhorn/releases/tag/1.0.0
